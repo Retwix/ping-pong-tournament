@@ -6,7 +6,7 @@ import { ladderSections } from './inactivity'
 import { ladderReplay, scopedEvents, type LadderData } from './ladder'
 import type { RatingEvent, RatingRow } from './rating'
 import { recentResults, type RecentResult } from './recentResults'
-import { currentSeason, daysLeft, defaultLadderScope, type Season } from './seasons'
+import { currentSeason, daysLeft, defaultLadderScope, matchesInSeason, type Season } from './seasons'
 import { computePlayerStats, computeRivalries, rivalryBalance } from './stats'
 import type { Match, Player, Tournament } from '../types'
 
@@ -261,7 +261,63 @@ export function rivalryScenes({ matches, players, tournaments, events }: Rivalry
   })
 }
 
-export type TvScene = RaceScene | FormScene | ResultsScene | RivalryScene
+export interface CapotLine {
+  winner: string
+  loser: string
+  score: string
+  when: string
+}
+
+export interface CapotTally {
+  name: string
+  count: number
+}
+
+export interface CapotsScene {
+  kind: 'capots'
+  count: number
+  /** Newest first, at most four: one stamp each. */
+  latest: CapotLine[]
+  inflicter: CapotTally
+  victim: CapotTally
+}
+
+export interface CapotsInput {
+  matches: Match[]
+  players: Player[]
+  tournaments: Tournament[]
+  season: Season
+  now: Date
+}
+
+const CAPOT_ROWS = 4
+
+/** The name that comes up most, the most recent one on a tie. */
+function mostOften(namesNewestFirst: string[]): CapotTally {
+  const counts = new Map<string, number>()
+  for (const name of namesNewestFirst) counts.set(name, (counts.get(name) ?? 0) + 1)
+  const [[name, count]] = [...counts].sort((a, b) => b[1] - a[1])
+  return { name, count }
+}
+
+/** The season's capots, the latest four stamped, with who inflicts and who suffers the most; null before the season's first. */
+export function capotsScene({ matches, players, tournaments, season, now }: CapotsInput): CapotsScene | null {
+  const seasonMatches = matchesInSeason(matches, season.id)
+  const capots = recentResults(seasonMatches, players, tournaments, seasonMatches.length).filter(isCapotResult)
+  if (capots.length === 0) return null
+  return {
+    kind: 'capots',
+    count: capots.length,
+    latest: capots.slice(0, CAPOT_ROWS).map((r) => {
+      const { winner, loser, score, when } = resultLine(r, now)
+      return { winner, loser, score, when }
+    }),
+    inflicter: mostOften(capots.map((r) => r.winner)),
+    victim: mostOften(capots.map((r) => r.loser)),
+  }
+}
+
+export type TvScene = RaceScene | FormScene | ResultsScene | RivalryScene | CapotsScene
 
 const pair = (a: string, b: string) => [a, b].sort().join(' · ')
 
@@ -270,12 +326,13 @@ export function headlineOf(scene: TvScene): string {
   if (scene.kind === 'race') return pair(scene.ahead, scene.behind)
   if (scene.kind === 'form') return scene.name
   if (scene.kind === 'results') return `${scene.headline.winner} ${scene.headline.score} ${scene.headline.loser}`
+  if (scene.kind === 'capots') return `${scene.count} capots`
   return pair(scene.left.name, scene.right.name)
 }
 
 const variants = <Scene>(scene: Scene | null): Scene[] => (scene ? [scene] : [])
 
-/** The four scenes in their fixed order, each as the variants it can show; an empty one has nothing to say. */
+/** The five scenes in their fixed order, each as the variants it can show; an empty one has nothing to say. */
 export function tvScenes(data: LadderData, now: Date): TvScene[][] {
   const season = currentSeason(now)
   const { rows, events } = ladderReplay(defaultLadderScope(now), data)
@@ -285,5 +342,6 @@ export function tvScenes(data: LadderData, now: Date): TvScene[][] {
     variants(formScene({ rows: ranked, events, now })),
     resultsScenes({ ...data, now }),
     rivalryScenes({ ...data, events: scopedEvents(data) }),
+    season ? variants(capotsScene({ ...data, season, now })) : [],
   ]
 }

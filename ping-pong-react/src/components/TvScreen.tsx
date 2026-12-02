@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import type {
+  CapotsScene,
+  CapotTally,
   FormScene,
   RaceLine,
   RaceScene,
@@ -368,11 +370,120 @@ function Rivalry({ scene, now }: { scene: RivalryScene; now: Date }) {
   )
 }
 
+const STAMP_FIRST_PERCENT = 11
+const STAMP_EVERY_PERCENT = 12
+
+const stampAt = (stamp: number) => STAMP_FIRST_PERCENT + STAMP_EVERY_PERCENT * (stamp - 1)
+
+const shown = (from: number | null, until: number | null) =>
+  [
+    from === null ? '' : `0%, ${from - 0.1}% { opacity: 0; }`,
+    `${from ?? 0}%, ${until === null ? 100 : until - 0.1}% { opacity: 1; }`,
+    until === null ? '' : `${until}%, 100% { opacity: 0; }`,
+  ].join(' ')
+
+const jolt = (at: number, strength: number) =>
+  `${at + 0.2}% { transform: translate(${-8 * strength}px, ${5 * strength}px); }
+    ${at + 0.8}% { transform: translate(${6 * strength}px, ${-4 * strength}px); }
+    ${at + 1.4}% { transform: translate(0, 0); }`
+
+/** One stamp, one count step and one jolt per capot on the wall; the last one hits harder. */
+function capotKeyframes(stamps: number): string {
+  const steps = Array.from({ length: stamps + 1 }, (_, step) => step)
+  const landings = steps.slice(1).map(stampAt)
+  return `${landings
+    .map(
+      (at, i) => `@keyframes tvs-capot-stamp-${i + 1} {
+        0%, ${at - 2}% { opacity: 0; transform: scale(2.4); }
+        ${at}% { opacity: 1; transform: scale(0.94); }
+        ${at + 1}%, 92% { opacity: 1; transform: scale(1); }
+        98%, 100% { opacity: 0; transform: scale(1); }
+      }`,
+    )
+    .join(' ')}
+  ${steps
+    .map((step) => `@keyframes tvs-capot-step-${step} { ${shown(step === 0 ? null : stampAt(step), step === stamps ? null : stampAt(step + 1))} }`)
+    .join(' ')}
+  @keyframes tvs-capot-shake {
+    0% { transform: translate(0, 0); }
+    ${landings.map((at, i) => jolt(at, i === stamps - 1 ? 1.25 : 1)).join(' ')}
+    100% { transform: translate(0, 0); }
+  }`
+}
+
+const countSize = (count: number) =>
+  count >= 100 ? ' tvs-capot-count-wide' : count >= 10 ? ' tvs-capot-count-tens' : ''
+
+function CapotTallyLine({ label, tally, verb, className }: { label: string; tally: CapotTally; verb: [string, string]; className: string }) {
+  const { name, count } = tally
+  return (
+    <div className={`tvs-in ${className} tvs-capot-tally`}>
+      <div className="tvs-capot-label">{label}</div>
+      <div className="tvs-capot-tally-line">
+        {name} <span className="tvs-capot-red">· {count} {count >= 2 ? verb[1] : verb[0]}</span>
+      </div>
+    </div>
+  )
+}
+
+function Capots({ scene, now }: { scene: CapotsScene; now: Date }) {
+  const { count, latest, inflicter, victim } = scene
+  const from = count - latest.length
+  return (
+    <div className="tvs-capots">
+      <style>{capotKeyframes(latest.length)}</style>
+      <div className="tvs-in tvs-kicker tvs-capot-red">Le mur des capots</div>
+      <Masthead now={now} />
+      <div className="tvs-in tvs-after-1 tvs-capot-season">
+        <div className={`tvs-capot-count${countSize(count)}`}>
+          {Array.from({ length: latest.length + 1 }, (_, step) => (
+            <span
+              key={step}
+              className={`tvs-capot-step${step === latest.length ? ' tvs-capot-step-last' : ''}`}
+              style={{ animationName: `tvs-capot-step-${step}` }}
+            >
+              {from + step}
+            </span>
+          ))}
+        </div>
+        <div className="tvs-capot-unit">
+          {count >= 2 ? 'capots' : 'capot'}
+          <br />
+          cette saison
+        </div>
+      </div>
+      <CapotTallyLine label="Le bourreau" tally={inflicter} verb={['infligé', 'infligés']} className="tvs-after-2 tvs-capot-inflicter" />
+      <CapotTallyLine label="La victime" tally={victim} verb={['subi', 'subis']} className="tvs-after-3 tvs-capot-victim" />
+      <div className="tvs-capot-wall">
+        {latest.map(({ winner, loser, score, when }, i) => (
+          <div key={i} className="tvs-in tvs-capot-row" style={{ animationDelay: `${0.4 + 0.1 * i}s` }}>
+            <span className="tvs-capot-score">{score}</span>
+            <div className="tvs-capot-names">
+              <div className="tvs-capot-winner">{winner}</div>
+              <div className="tvs-capot-meta">
+                sur {loser}
+                {when && ` · ${when}`}
+              </div>
+            </div>
+            <div className="tvs-capot-stamp-tilt">
+              <div className="tvs-capot-stamp" style={{ animationName: `tvs-capot-stamp-${i + 1}` }}>
+                CAPOT
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <Progress />
+    </div>
+  )
+}
+
 function Scene({ scene, now }: Omit<Props, 'org'>) {
   if (scene?.kind === 'race') return <Race scene={scene} now={now} />
   if (scene?.kind === 'form') return <Form scene={scene} now={now} />
   if (scene?.kind === 'results') return <Results scene={scene} now={now} />
   if (scene?.kind === 'rivalry') return <Rivalry scene={scene} now={now} />
+  if (scene?.kind === 'capots') return <Capots scene={scene} now={now} />
   return <Ambient now={now} />
 }
 

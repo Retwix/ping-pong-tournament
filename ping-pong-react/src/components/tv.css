@@ -506,9 +506,101 @@
 .tvs-record { padding-right: 120px; }
 .tvs-record-label { color: #f0913a; }
 
+.tvs-capots { position: absolute; inset: 0; background: #1c0a0e; }
+.tvs-capot-red { color: #f35e68; }
+
+.tvs-capot-season {
+  position: absolute;
+  left: 96px;
+  top: 170px;
+  height: 380px;
+  display: flex;
+  align-items: flex-end;
+  gap: 28px;
+}
+
+.tvs-capot-count {
+  display: grid;
+  font-size: 400px;
+  line-height: 0.95;
+  font-weight: 800;
+  color: #f35e68;
+  font-variant-numeric: tabular-nums;
+}
+
+.tvs-capot-count-tens { font-size: 280px; }
+.tvs-capot-count-wide { font-size: 200px; }
+.tvs-capot-step { grid-area: 1 / 1; animation: 20s linear both; }
+.tvs-capot-unit { padding-bottom: 24px; font-size: 84px; line-height: 1.02; font-weight: 800; }
+.tvs-capot-count-tens + .tvs-capot-unit { padding-bottom: 18px; font-size: 76px; }
+.tvs-capot-count-wide + .tvs-capot-unit { padding-bottom: 12px; font-size: 64px; }
+
+.tvs-capot-tally {
+  position: absolute;
+  left: 96px;
+  width: 800px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tvs-capot-inflicter { top: 640px; }
+.tvs-capot-victim { top: 800px; }
+.tvs-capot-label { font-size: 34px; font-weight: 600; color: #e6c3c9; }
+.tvs-capot-tally-line { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 56px; font-weight: 700; }
+
+.tvs-capot-wall {
+  position: absolute;
+  left: 960px;
+  right: 96px;
+  top: 190px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  animation: tvs-capot-shake 20s linear both;
+}
+
+.tvs-capot-row {
+  height: 160px;
+  box-sizing: border-box;
+  padding: 0 36px;
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr) 220px;
+  align-items: center;
+  gap: 24px;
+  border-radius: 14px;
+  background: #2e1017;
+}
+
+.tvs-capot-score { font-size: 92px; line-height: 1; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tvs-capot-names { min-width: 0; }
+
+.tvs-capot-winner,
+.tvs-capot-meta { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+.tvs-capot-winner { font-size: 54px; line-height: 1.1; font-weight: 700; }
+.tvs-capot-meta { font-size: 32px; line-height: 1.25; font-weight: 600; color: #e6c3c9; }
+.tvs-capot-stamp-tilt { display: flex; justify-content: center; transform: rotate(-8deg); }
+
+.tvs-capot-stamp {
+  box-sizing: border-box;
+  padding: 0 16px;
+  border: 6px solid #f35e68;
+  border-radius: 10px;
+  font-size: 50px;
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #f35e68;
+  animation: 20s ease-in both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tvs-tick, .tvs-hop, .tvs-in, .tvs-progress, .tvs-pulse, .tvs-mark-chaser, .tvs-mark-leader,
-  .tvs-step-lit, .tvs-shake, .tvs-stamp, .tvs-feed, .tvs-tug, .tvs-ticker { animation: none; }
+  .tvs-step-lit, .tvs-shake, .tvs-stamp, .tvs-feed, .tvs-tug, .tvs-ticker,
+  .tvs-capot-wall, .tvs-capot-stamp, .tvs-capot-step { animation: none; }
+  .tvs-capot-step { opacity: 0; }
+  .tvs-capot-step-last { opacity: 1; }
   .tvs-climb { animation: none; transform: translate(1792px, 286px); }
   .tvs-rally { animation: none; transform: translate(1780px, 380px); }
 }
