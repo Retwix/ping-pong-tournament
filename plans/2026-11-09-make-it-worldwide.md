@@ -1,6 +1,6 @@
 # Make it worldwide — other companies use the app
 
-Status: split into stories; W1 planned in `plans/2026-11-09-w1-recovr-becomes-a-company.md`
+Status: split into stories; W1 done and live in production 2026-12-03 (see "W1 rollout" below); next is W0.
 
 ## Goal
 
@@ -103,14 +103,25 @@ It also installs the `team_id` gate, so the Slack app can be distributed safely 
 | # | Slice | Value | Includes | Defers | Acceptance examples | Release |
 |---|---|---|---|---|---|---|
 | W0 | Nobody can post into Recovr's Slack through the app | Closes the hole before a second company exists | Delete `slack-notify`, its secrets, `lib/slack.ts`, `VITE_SLACK_ENABLED`, `deploy:slack` | Dropping the tournaments' slack columns (parking lot) | Starting or finishing a tournament makes no Slack call; the function URL returns 404 | Ship anytime; must precede W5 |
-| W1 | Recovr becomes a company | Proves tenancy and the token hook in prod; company name visible | `orgs` (with `slack_team_id`, `name`, room for `plan`/`status`), `memberships`, access-token hook, `org_id` on all five tables backfilled to Recovr, membership written on sign-in, header and TV read "Ping-Pong · <company>", unknown `team_id` refused with a message | Members-only (W3), creating orgs (W5), per-org constraints (W5) | Recovr member signs in → JWT carries Recovr's org and the header shows "Ping-Pong · Recovr"; test-workspace member signs in → sees "your workspace isn't on Ping-Pong yet" and gets no membership; signed-out play still works and new rows land in Recovr | Shippable; access stays open |
+| W1 ✅ done 2026-12-03 | Recovr becomes a company | Proves tenancy and the token hook in prod; company name visible | `orgs` (with `slack_team_id`, `name`, room for `plan`/`status`), `memberships`, access-token hook, `org_id` on all five tables backfilled to Recovr, membership written on sign-in, header and TV read "Ping-Pong · <company>", unknown `team_id` refused with a message | Members-only (W3), creating orgs (W5), per-org constraints (W5) | Recovr member signs in → JWT carries Recovr's org and the header shows "Ping-Pong · Recovr"; test-workspace member signs in → sees "your workspace isn't on Ping-Pong yet" and gets no membership; signed-out play still works and new rows land in Recovr | Shippable; access stays open |
 | W2 | Recovr players are nudged to claim before the switch | Regulars claim while it's painless; the flip date is driven by data | Banner for signed-out visitors announcing sign-in; a saved query showing the claimed vs. unclaimed regulars | Any forced sign-in | Signed-out visitor sees the banner; after signing in and claiming, it's gone | Shippable; may be just copy plus a SQL query |
 | W3 | Only members see and use their company's ladder | Recovr's data stops being public; prerequisite for other companies | Policies switch to membership on all tables plus Realtime; delete check moves to a security definer function; avatars per org; signed-out visitors see only sign-in; the transitional Recovr default for `org_id` is removed | Second company (W5) | Signed-out: sign-in screen, and the anon key reads 0 rows from every table; member: everything works, including the TV after one sign-in; prediction bets still work | Shippable after W2's claim drive |
 | W4 | Privacy page and erasure on request | Lawful to host another company's people | Privacy page linked from sign-in (FR, plus EN once W7a exists); tested SQL functions that erase an org (cascading, avatars included) or a person | Self-serve deletion | Erasing a test org leaves 0 rows with its `org_id` and no avatar objects; Recovr is untouched | Must ship before or with W5 |
-| W5 | A colleague at another company starts their own ladder | The goal: a second company plays, isolated | Unknown `team_id` creates an org named after the workspace; `players.name`, `auth_user_id` and the one-active-tournament rule scoped per org; `db.ts` active-tournament clearing scoped; claim limited to your own org; new orgs get the current fixed departments | Editable departments (W6), English (W7) | Test-workspace member signs in → empty "Ping-Pong · <their workspace>"; both companies can have a player named "Alex" and an active tournament at once; neither sees the other's `/live` or `/tv`; a person in both workspaces sees whichever they signed in with | Shippable; the Slack app is distributed here (or already in W1) |
+| W5 | A colleague at another company starts their own ladder | The goal: a second company plays, isolated | Unknown `team_id` creates an org named after the workspace; `players.name`, `auth_user_id` and the one-active-tournament rule scoped per org; `db.ts` active-tournament clearing scoped; claim limited to your own org; new orgs get the current fixed departments | Editable departments (W6), English (W7) | Test-workspace member signs in → empty "Ping-Pong · <their workspace>"; both companies can have a player named "Alex" and an active tournament at once; neither sees the other's `/live` or `/tv`; a person in both workspaces sees whichever they signed in with | Shippable; the Slack app is distributed here, and the unknown-workspace refusal from W1 is checked live here (deferred from W1) |
 | W6 | Each company edits its departments | Departments fit the company | Per-org departments table replacing `lib/teams.ts`; new orgs seeded with a short default; members add, rename and remove; Recovr's six migrated | — | Renaming "Sales" changes it on every player; removing a department in use is handled (decided in planning) | Shippable |
 | W7a | An English speaker plays a ranked game in English | Non-French companies can use the core loop | i18n layer; browser detection plus FR/EN toggle beside the theme toggle; sign-in, ladder, Nouvelle partie, scoring and result in both languages; locale-aware dates and numbers on those screens | Remaining screens (W7b) | Browser `en-US` → English core loop; toggle to FR persists across reloads; `fr-BE` → French | Shippable; uncovered screens stay French |
 | W7b | Every screen in English | Completes the language decision | Tournaments, stats, Me view, TV, predictions, seasons' names, manifest, `lang` attribute | — | No French string is reachable in EN mode (a test over the catalog plus a sweep) | Shippable; may split further per screen during planning |
+
+### W1 rollout (2026-12-03)
+
+W1 shipped in #83 and was rolled out by hand on 2026-12-03.
+
+- Backup taken first: backups-repo commit `d6a6a07`, 14:50 UTC.
+- `orgs-migration.sql` applied in the SQL editor. Checked with the anon key: all five tables have 0 rows without an `org_id`, existing rows are Recovr's, and `orgs` reads nothing.
+- Access-token hook enabled (`public.custom_access_token_hook`). It was first saved disabled; a sign-in at 15:52 UTC got no org. After enabling it, a Recovr sign-in at 15:56 UTC got Recovr's org, wrote one membership, and the header read "Ping-Pong · Recovr". Accounts with older sessions get their membership on their next token refresh.
+- Signed out, in a private window: a new player was created and landed in Recovr's org. Test rows deleted.
+- The TV signed in once and its masthead reads "Ping-Pong · Recovr".
+- **Not done, moved to W5:** Slack public distribution and the live refusal of an unknown workspace (an undistributed Slack app already blocks other workspaces). Until then the refusal is covered only by `supabase/tests` in CI. The error redirect's real shape is still unrecorded; check the refusal banner when W5 tests it.
 
 ### Parking lot
 
@@ -119,6 +130,7 @@ It also installs the `team_id` gate, so the Slack app can be distributed safely 
 - Verify GoTrue's identity linking for one email across two workspaces (needed for W5's two-workspace example).
 - The `rv-theme` key and the unused `recovr-logo-*.svg` (cleanup; fits W1 or W7b).
 - Billing: only room for it in `orgs` (W1); nothing else.
+- Players page while signed out: "Ajouter un joueur" leaves a "Nouveau joueur" row behind when cancelled, since anon can't delete; and a Supabase error renders as "[object Object]" because only `Error` instances are unwrapped. Both predate W1.
 
 ### Warnings
 
