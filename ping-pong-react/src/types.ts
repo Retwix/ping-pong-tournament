@@ -21,7 +21,7 @@ export interface Player {
   created_at: string
   name: string
   team: string
-  /** Slack user id (e.g. U0123ABCD) for private invitations. null = not on Slack. */
+  /** Slack user id (e.g. U0123ABCD), written on claim. null = not on Slack. */
   slack_user_id: string | null
   /** The signed-in Slack account that claimed this row. null = unclaimed, still up for grabs. */
   auth_user_id: string | null
@@ -48,7 +48,7 @@ export interface Tournament {
   champion: string | null
   /** Sticky pointer to the tournament shown by the stable /live and /ref views. */
   is_active: boolean
-  /** Slack: conversation + message ts of the invitation (results reply in this thread). */
+  /** Inert since W0 removed the Slack notifications: legacy columns, kept until the plan's parking lot drops them. */
   slack_channel: string | null
   slack_thread_ts: string | null
   result_notified: boolean
