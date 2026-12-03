@@ -8,8 +8,7 @@
     "build": "tsc -b && vite build",
     "test": "vitest run",
     "test:watch": "vitest",
-    "preview": "vite preview",
-    "deploy:slack": "npx supabase functions deploy slack-notify"
+    "preview": "vite preview"
   },
   "dependencies": {
     "@nivo/line": "^0.99.0",

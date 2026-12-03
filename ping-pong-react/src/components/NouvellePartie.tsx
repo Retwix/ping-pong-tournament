@@ -39,8 +39,6 @@ import {
   retirerJoueurDouble,
   type SelectionDouble,
 } from '../lib/nouvellePartie'
-import { postsToSlack } from '../lib/sets'
-import { inviteToSlack } from '../lib/slack'
 import { TEAMS, teamBadgeStyle, teamColor, teamLabel, type TeamKey } from '../lib/teams'
 import { buildChallengePosterSvg, buildTournamentPosterSvg } from '../lib/tournamentPoster'
 import type { TournamentFormat, TournamentKind } from '../types'
@@ -336,8 +334,6 @@ export default function NouvellePartie({
         isDouble ? [equipeA, equipeB] : null,
         bestOfChoisi,
       )
-      // Fire the Slack invitation (no-op unless configured); never blocks navigation.
-      if (postsToSlack({ kind, best_of: bestOfChoisi })) void inviteToSlack(id)
       onCreated(id)
     } catch (e) {
       setCreateError(e instanceof Error ? e.message : String(e))

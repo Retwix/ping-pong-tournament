@@ -4,12 +4,11 @@ import {
   finishedSets,
   isMatchBall,
   pointAtStake,
-  postsToSlack,
   setsByWinner,
   undoSetValidationPatch,
   validateSetPatch,
 } from './sets'
-import type { Match, MatchSide, SetScore, TournamentKind } from '../types'
+import type { Match, MatchSide, SetScore } from '../types'
 
 describe('bestOf', () => {
   it('reads a tournament created before sets existed as a single game', () => {
@@ -107,15 +106,5 @@ describe('setsByWinner', () => {
 
   it('reads a single game as its one set', () => {
     expect(setsByWinner({ score_a: 11, score_b: 7, sets: [] })).toEqual({ winner: [11], loser: [7] })
-  })
-})
-
-describe('postsToSlack', () => {
-  it.for<{ kind: TournamentKind; bestOf: number; posts: boolean }>([
-    { kind: 'game', bestOf: 1, posts: true },
-    { kind: 'game', bestOf: 3, posts: false },
-    { kind: 'king', bestOf: 1, posts: false },
-  ])('a $kind of $bestOf set(s) is announced on Slack: $posts', ({ kind, bestOf, posts }) => {
-    expect(postsToSlack({ kind, best_of: bestOf })).toBe(posts)
   })
 })
