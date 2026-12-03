@@ -52,8 +52,8 @@ export async function updatePlayer(
 
 /**
  * Link a roster row to the Slack account signing in. Writes both identifiers:
- * `auth_user_id` answers "may you act", `slack_user_id` is what the notification
- * bot @mentions.
+ * `auth_user_id` answers "may you act", `slack_user_id` is the claimant's Slack
+ * id, kept though nothing reads it since the Slack notifications were removed (W0).
  *
  * Deliberately a plain update rather than an RPC. What makes it safe is the
  * `guard_player_claim` trigger, which permits exactly one transition —
