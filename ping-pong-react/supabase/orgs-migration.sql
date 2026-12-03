@@ -2,7 +2,7 @@
 -- Ping-Pong — companies (W1: Recovr becomes a company)
 -- Run in the Supabase dashboard: SQL Editor -> New query -> paste -> Run,
 -- then enable the hook in Auth -> Hooks -> Customize Access Token.
--- Safe to re-run (idempotent). Plan: plans/2026-11-09-w1-recovr-becomes-a-company.md
+-- Safe to re-run (idempotent). Plan: plans/2026-11-09-make-it-worldwide.md (W1)
 -- ============================================================
 
 -- A company is a Slack workspace. plan and status hold no behaviour yet; they
