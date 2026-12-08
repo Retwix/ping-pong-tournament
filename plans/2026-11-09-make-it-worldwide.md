@@ -1,6 +1,6 @@
 # Make it worldwide — other companies use the app
 
-Status: split into stories; W1 done and live in production 2026-12-03 (see "W1 rollout" below); next is W0.
+Status: split into stories; W1 done and live in production 2026-12-03 (see "W1 rollout" below). W0 done 2026-12-04. Next is W2.
 
 ## Goal
 
@@ -102,7 +102,7 @@ It also installs the `team_id` gate, so the Slack app can be distributed safely 
 
 | # | Slice | Value | Includes | Defers | Acceptance examples | Release |
 |---|---|---|---|---|---|---|
-| W0 | Nobody can post into Recovr's Slack through the app | Closes the hole before a second company exists | Delete `slack-notify`, its secrets, `lib/slack.ts`, `VITE_SLACK_ENABLED`, `deploy:slack` | Dropping the tournaments' slack columns (parking lot) | Starting or finishing a tournament makes no Slack call; the function URL returns 404 | Ship anytime; must precede W5 |
+| W0 | Nobody can post into Recovr's Slack through the app | Closes the hole before a second company exists | Delete `slack-notify`, its secrets, `lib/slack.ts`, `VITE_SLACK_ENABLED`, `deploy:slack` | Dropping the tournaments' slack columns (parking lot) | Starting or finishing a tournament makes no Slack call; the function URL returns 404 | ✅ Done 2026-12-04: code removed, the function deleted in production (its URL returns 404), and its secrets (`SLACK_BOT_TOKEN`, `SLACK_CHANNEL`, `APP_BASE_URL`, `SLACK_NOTIFY_ENABLED`) and `VITE_SLACK_ENABLED` removed |
 | W1 | Recovr becomes a company | Proves tenancy and the token hook in prod; company name visible | `orgs` (with `slack_team_id`, `name`, room for `plan`/`status`), `memberships`, access-token hook, `org_id` on all five tables backfilled to Recovr, membership written on sign-in, header and TV read "Ping-Pong · <company>", unknown `team_id` refused with a message | Members-only (W3), creating orgs (W5), per-org constraints (W5) | Recovr member signs in → JWT carries Recovr's org and the header shows "Ping-Pong · Recovr"; test-workspace member signs in → sees "your workspace isn't on Ping-Pong yet" and gets no membership; signed-out play still works and new rows land in Recovr | ✅ Done 2026-12-03, access still open. The refusal was checked in CI only, never live; W5 removes it (see W1 rollout) |
 | W2 | Recovr players are nudged to claim before the switch | Regulars claim while it's painless; the flip date is driven by data | Banner for signed-out visitors announcing sign-in; a saved query showing the claimed vs. unclaimed regulars | Any forced sign-in | Signed-out visitor sees the banner; after signing in and claiming, it's gone | Shippable; may be just copy plus a SQL query |
 | W3 | Only members see and use their company's ladder | Recovr's data stops being public; prerequisite for other companies | Policies switch to membership on all tables plus Realtime; delete check moves to a security definer function; avatars per org; signed-out visitors see only sign-in; the transitional Recovr default for `org_id` is removed | Second company (W5) | Signed-out: sign-in screen, and the anon key reads 0 rows from every table; member: everything works, including the TV after one sign-in; prediction bets still work | Shippable after W2's claim drive |
